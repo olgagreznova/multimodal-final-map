@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Multimodal Assessment in Foreign Language Teaching – Interactive Map</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#F6F5F1; --ink:#1D2230; --muted:#5E6577; --line:#E4E1D8; --card:#fff;
+    --panel-w:370px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit}
+  .app{display:flex;flex-direction:column;height:100vh;min-height:540px}
+
+  /* Header */
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;padding:18px 22px 14px;background:var(--bg)}
+  .title h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:clamp(20px,2.4vw,27px);letter-spacing:-.01em;margin:0 0 4px;line-height:1.15}
+  .title p{margin:0;color:var(--muted);font-size:14px}
+  .progress{min-width:190px}
+  .progress .ptext{font-size:12.5px;color:var(--muted);display:flex;justify-content:space-between;gap:10px;margin-bottom:6px}
+  .progress .ptext b{color:var(--ink)}
+  .bar{height:6px;border-radius:99px;background:#E7E4DB;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#2563EB,#7C3AED,#BE185D);transition:width .5s ease}
+  .linkbtn{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;text-underline-offset:2px;cursor:pointer;font-size:12px}
+  .linkbtn:hover{color:var(--ink)}
+
+  /* Toolbar */
+  .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 22px 12px}
+  .seg{display:inline-flex;background:#ECEAE3;border-radius:10px;padding:3px}
+  .seg button{border:0;background:none;padding:6px 14px;border-radius:8px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+  .seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .tbtn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer}
+  .tbtn:hover{border-color:#cfcbbf}
+  .spacer{flex:1}
+
+  /* Workspace */
+  .workspace{position:relative;flex:1;min-height:0;display:flex;border-top:1px solid var(--line)}
+  .stage{position:relative;flex:1;overflow:hidden;cursor:grab;touch-action:none;
+    background-color:#FAF9F6;background-image:radial-gradient(#DCD8CD 1px,transparent 1.2px);background-size:22px 22px}
+  .stage.dragging{cursor:grabbing}
+  .world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+  .world.anim{transition:transform .5s cubic-bezier(.2,.75,.2,1)}
+  svg.links{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}
+  svg.links path{fill:none;stroke-linecap:round}
+
+  /* Nodes */
+  .node{position:absolute;left:0;top:0;border:0;cursor:pointer;text-align:left;width:max-content;transition:box-shadow .2s,background-color .2s}
+  .node-root{background:var(--ink);color:#fff;border-radius:18px;padding:15px 24px;text-align:center;box-shadow:0 10px 30px rgba(29,34,48,.25)}
+  .node-root .r-title{display:block;font-family:Fraunces,Georgia,serif;font-size:21px;font-weight:600;letter-spacing:-.01em}
+  .node-root .r-sub{display:block;font-size:11.5px;opacity:.75;margin-top:3px;letter-spacing:.02em}
+  .node-branch{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:10px 16px 10px 10px;font-weight:600;font-size:15px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.05),0 6px 16px rgba(29,34,48,.06)}
+  .node-branch.side-l{padding:10px 10px 10px 16px;flex-direction:row-reverse}
+  .node-branch:hover{box-shadow:0 1px 2px rgba(0,0,0,.05),0 10px 24px rgba(29,34,48,.12)}
+  .num{background:var(--c);color:#fff;border-radius:8px;font-size:11.5px;font-weight:700;padding:4px 7px;font-variant-numeric:tabular-nums;letter-spacing:.03em}
+  .node-leaf{max-width:228px;background:color-mix(in srgb,var(--c) 7%,#fff);border:1px solid color-mix(in srgb,var(--c) 26%,transparent);border-radius:10px;padding:7px 12px;font-size:13.5px;line-height:1.32;font-weight:500}
+  .node-leaf.d3{background:#fff;font-weight:400;font-size:13px}
+  .node-leaf:hover{background:color-mix(in srgb,var(--c) 14%,#fff)}
+  .node.has-kids.side-r{padding-right:20px}
+  .node.has-kids.side-l{padding-left:20px}
+  .node-branch.has-kids.side-r{padding-right:22px}
+  .node-branch.has-kids.side-l{padding-left:22px}
+  .tog{position:absolute;top:50%;width:20px;height:20px;margin-top:-10px;border-radius:50%;background:#fff;border:1.5px solid var(--c);color:var(--c);font-size:14px;font-weight:700;line-height:17px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .side-r .tog{right:-10px}
+  .side-l .tog{left:-10px}
+  .tog:hover{background:var(--c);color:#fff}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--c);margin-left:7px;vertical-align:middle;transform:scale(0);transition:transform .3s}
+  .node-branch .dot{margin:0}
+  .node-leaf .dot{position:absolute;top:-4px;right:-4px;margin:0;width:8px;height:8px;border:2px solid #fff;box-sizing:content-box}
+  .node-leaf.has-kids.side-r .dot{right:auto;left:-4px}
+  .explored .dot{transform:scale(1)}
+  .node.selected{box-shadow:0 0 0 3px color-mix(in srgb,var(--c,#1D2230) 40%,transparent),0 8px 22px rgba(29,34,48,.14)}
+  .node-root.selected{box-shadow:0 0 0 4px rgba(29,34,48,.25),0 10px 30px rgba(29,34,48,.25)}
+  .node:focus-visible{outline:3px solid #1D2230;outline-offset:3px}
+
+  /* Stage overlays */
+  .hint{position:absolute;left:14px;top:12px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:99px;padding:6px 8px 6px 14px;font-size:12.5px;color:var(--muted);box-shadow:0 2px 8px rgba(0,0,0,.05);cursor:default;max-width:calc(100% - 28px)}
+  .hint button{border:0;background:#EFEDE6;border-radius:50%;width:22px;height:22px;cursor:pointer;color:var(--muted);flex:none;line-height:1}
+  .zoom{position:absolute;left:14px;bottom:14px;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.06);cursor:default}
+  .zoom button{width:38px;height:36px;border:0;background:#fff;cursor:pointer;font-size:18px;font-weight:500;display:grid;place-items:center;color:var(--ink)}
+  .zoom button+button{border-top:1px solid var(--line)}
+  .zoom button:hover{background:#F4F2EC}
+
+  /* Outline view */
+  .outline{display:none;flex:1;overflow:auto;padding:22px;background:#FAF9F6}
+  .app.v-outline .outline{display:block}
+  .app.v-outline .stage{display:none}
+  .o-wrap{max-width:780px;margin:0 auto;transition:margin .3s}
+  .o-root{display:block;width:100%;text-align:left;background:var(--ink);color:#fff;border:0;border-radius:14px;padding:16px 18px;margin-bottom:14px;cursor:pointer}
+  .o-root b{font-family:Fraunces,Georgia,serif;font-size:19px;font-weight:600}
+  .o-root span{display:block;font-size:12.5px;opacity:.75;margin-top:2px}
+  details.o-item{margin:0}
+  .o-branch{background:#fff;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:12px;margin-bottom:10px;padding:2px 0}
+  summary{list-style:none;cursor:pointer}
+  summary::-webkit-details-marker{display:none}
+  .o-row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:8px;width:100%;border:0;background:none;text-align:left;cursor:pointer;font-size:14px}
+  .o-row:hover{background:#F6F4EE}
+  .o-row.active{background:color-mix(in srgb,var(--c) 10%,#fff)}
+  .o-branch>summary .o-row{font-weight:600;font-size:15px}
+  .o-row .plus{margin-left:auto;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--c);color:var(--c);display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+  details[open]>summary .plus::before{content:"−"}
+  details:not([open])>summary .plus::before{content:"+"}
+  .o-children{padding:0 8px 8px 24px}
+  .o-children .o-children{padding-left:20px;border-left:1px dashed color-mix(in srgb,var(--c) 35%,transparent);margin-left:14px}
+
+  /* Panel */
+  .panel{position:absolute;top:14px;right:14px;bottom:14px;width:var(--panel-w);background:#fff;border-radius:18px;border:1px solid var(--line);box-shadow:0 20px 50px rgba(29,34,48,.16);display:flex;flex-direction:column;transform:translateX(calc(100% + 30px));transition:transform .4s cubic-bezier(.2,.75,.2,1);z-index:5}
+  .panel.open{transform:none}
+  .p-top{height:6px;border-radius:18px 18px 0 0;background:var(--c)}
+  .p-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px 0}
+  .chip{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff);padding:4px 9px;border-radius:99px}
+  .xbtn{border:0;background:#F1EFE9;width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1;color:var(--muted)}
+  .xbtn:hover{background:#E6E3DA;color:var(--ink)}
+  .p-scroll{overflow:auto;padding:10px 20px 18px;flex:1}
+  .p-crumb{font-size:12px;color:var(--muted);margin:4px 0 2px}
+  .p-title{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:23px;line-height:1.2;margin:2px 0 4px;letter-spacing:-.01em}
+  .p-sub{color:var(--muted);font-size:13.5px;margin:0 0 6px}
+  .sec{margin-top:16px}
+  .sec h3{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--c);margin:0 0 6px;font-weight:700}
+  .sec p{margin:0;font-size:14.5px;line-height:1.58}
+  .box{background:color-mix(in srgb,var(--c) 7%,#fff);border-left:3px solid var(--c);border-radius:4px 10px 10px 4px;padding:11px 14px}
+  .reflect{border:1.5px dashed color-mix(in srgb,var(--c) 45%,transparent);border-radius:10px;padding:11px 14px}
+  .reflect p{font-style:italic}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chips button{border:1px solid color-mix(in srgb,var(--c) 30%,transparent);background:#fff;border-radius:99px;padding:5px 11px;font-size:12.5px;cursor:pointer}
+  .chips button:hover{background:color-mix(in srgb,var(--c) 10%,#fff)}
+  .chips button.seen::after{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--c);margin-left:6px;vertical-align:middle}
+  .srcs{margin:0;padding-left:16px;font-size:12.8px;color:var(--muted);line-height:1.5}
+  .p-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+  .p-foot span{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .navbtn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 14px;font-size:13px;font-weight:600;cursor:pointer}
+  .navbtn:hover{border-color:var(--c);color:var(--c)}
+  .navbtn:disabled{opacity:.4;cursor:default;color:inherit;border-color:var(--line)}
+  @media (min-width:760px){ .app.panel-open.v-outline .o-wrap{margin-right:calc(var(--panel-w) + 20px)} }
+
+
+  /* Research evidence presentation */
+  #links path[data-central-connection="research-evidence"]{stroke-linecap:round;stroke-width:3.6px;opacity:1;filter:drop-shadow(0 1px 1px rgba(29,34,48,.12))}
+  .evidence-overview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+  .evidence-stat{border:1px solid var(--line);border-radius:11px;padding:10px 11px;background:#FBFAF7}
+  .evidence-stat b{display:block;font-family:Fraunces,Georgia,serif;font-size:21px;line-height:1.1;color:var(--c)}
+  .evidence-stat span{display:block;margin-top:4px;font-size:11.5px;line-height:1.3;color:var(--muted)}
+  .evidence-note{margin-top:10px;padding:11px 13px;border-radius:10px;background:#F4F2EC;color:#4F5666;font-size:12.5px;line-height:1.5}
+  .evidence-card{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#fff;box-shadow:0 3px 12px rgba(29,34,48,.045)}
+  .evidence-card-head{padding:11px 13px;background:linear-gradient(120deg,color-mix(in srgb,var(--c) 10%,#fff),#fff 75%);border-bottom:1px solid var(--line)}
+  .evidence-kind{display:inline-block;border-radius:99px;padding:4px 8px;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);font-size:10px;font-weight:700;letter-spacing:.045em;text-transform:uppercase}
+  .evidence-card-head p{margin:7px 0 0;font-size:12px;color:var(--muted);line-height:1.4}
+  .evidence-fields{padding:4px 13px 11px}
+  .evidence-field{padding:9px 0;border-bottom:1px solid #F0EEE8}
+  .evidence-field:last-child{border-bottom:0;padding-bottom:2px}
+  .evidence-field b{display:block;margin-bottom:3px;font-size:10.5px;letter-spacing:.075em;text-transform:uppercase;color:var(--c)}
+  .evidence-field p{margin:0;font-size:13.2px;line-height:1.52;color:var(--ink)}
+  .evidence-group-list{display:grid;gap:7px;margin-top:10px}
+  .evidence-group-row{display:flex;align-items:flex-start;gap:9px;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .evidence-group-row .eg-count{flex:none;min-width:26px;height:26px;display:grid;place-items:center;border-radius:8px;background:color-mix(in srgb,var(--c) 12%,#fff);color:var(--c);font-size:11px;font-weight:800}
+  .evidence-group-row b{display:block;font-size:12.5px;line-height:1.35}
+  .evidence-group-row small{display:block;margin-top:3px;color:var(--muted);font-size:11.5px;line-height:1.35}
+  .evidence-legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .evidence-legend span{font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:4px 7px;background:#fff}
+
+  /* Modal */
+  .modal{position:fixed;inset:0;background:rgba(29,34,48,.35);display:none;align-items:center;justify-content:center;padding:20px;z-index:20}
+  .modal.open{display:flex}
+  .modal-card{background:#fff;border-radius:18px;max-width:640px;width:100%;max-height:85vh;overflow:auto;padding:22px 24px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  .modal-card h2{font-family:Fraunces,Georgia,serif;font-weight:600;margin:0;font-size:22px}
+  .modal-card ol{padding-left:20px;line-height:1.55;font-size:14px}
+  .modal-card li{margin-bottom:8px}
+  .modal-card .mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .modal-card .note{font-size:13px;color:var(--muted)}
+
+  @media (max-width:759px){
+    header{padding:14px 14px 10px}
+    .toolbar{padding:0 14px 10px}
+    .panel{top:auto;left:0;right:0;bottom:0;width:auto;height:74%;border-radius:18px 18px 0 0;transform:translateY(105%)}
+    .panel.open{transform:none}
+    .outline{padding:14px}
+    .hint{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header>
+    <div class="title">
+      <h1>Multimodal Assessment in Foreign Language Teaching</h1>
+      <p>An interactive map of concepts, pedagogical foundations, classroom applications, benefits, risks, research and implementation</p>
+    </div>
+    <div class="progress" aria-live="polite">
+      <div class="ptext"><span><b id="pCount">0</b> of <span id="pTotal">0</span> topics explored</span><button class="linkbtn" id="resetBtn" type="button">Reset</button></div>
+      <div class="bar"><i id="pBar"></i></div>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="View">
+      <button type="button" id="vMap" aria-pressed="true">Map</button>
+      <button type="button" id="vOutline" aria-pressed="false">Outline</button>
+    </div>
+    <button class="tbtn" type="button" id="expandAll">Expand all</button>
+    <button class="tbtn" type="button" id="collapseAll">Collapse all</button>
+    <span class="spacer"></span>
+    <button class="tbtn" type="button" id="refsBtn">References</button>
+  </div>
+
+  <div class="workspace">
+    <div class="stage" id="stage" aria-label="Mind map">
+      <div class="world" id="world"><svg class="links" id="links" aria-hidden="true"></svg></div>
+      <div class="hint" id="hint"><span>Click a topic to explore it · Drag to move · Ctrl + scroll to zoom</span><button type="button" aria-label="Hide tip" id="hintX">×</button></div>
+      <div class="zoom">
+        <button type="button" id="zIn" aria-label="Zoom in">+</button>
+        <button type="button" id="zOut" aria-label="Zoom out">−</button>
+        <button type="button" id="zFit" aria-label="Fit map to screen" title="Fit to screen">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 5V1.5H5M11 1.5h3.5V5M14.5 11v3.5H11M5 14.5H1.5V11"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="outline" id="outline"><div class="o-wrap" id="oWrap"></div></div>
+
+    <aside class="panel" id="panel" aria-hidden="true" aria-label="Topic details">
+      <div class="p-top"></div>
+      <div class="p-head"><span class="chip" id="pChip"></span><button type="button" class="xbtn" id="pClose" aria-label="Close">×</button></div>
+      <div class="p-scroll" id="pScroll">
+        <div class="p-crumb" id="pCrumb"></div>
+        <h2 class="p-title" id="pTitle"></h2>
+        <p class="p-sub" id="pSub"></p>
+        <div id="pBody"></div>
+      </div>
+      <div class="p-foot">
+        <button type="button" class="navbtn" id="pPrev">Previous</button>
+        <span id="pPos"></span>
+        <button type="button" class="navbtn" id="pNext">Next</button>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<div class="modal" id="refsModal" role="dialog" aria-modal="true" aria-labelledby="refsTitle">
+  <div class="modal-card">
+    <div class="mh"><h2 id="refsTitle">References</h2><button type="button" class="xbtn" id="refsClose" aria-label="Close">×</button></div>
+    <p class="note">Key sources behind the concepts on this map.</p>
+    <ol id="refsList"></ol>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+const REFS = {
+  "newlondon": {
+    "s": "New London Group (1996), “A Pedagogy of Multiliteracies: Designing Social Futures”",
+    "f": "New London Group. (1996). A pedagogy of multiliteracies: Designing social futures. <i>Harvard Educational Review, 66</i>(1), 60–92. https://doi.org/10.17763/haer.66.1.17370n67v22j160u"
+  },
+  "jewitt03": {
+    "s": "Jewitt (2003), “Re-thinking Assessment: Multimodality, Literacy and Computer-Mediated Learning”",
+    "f": "Jewitt, C. (2003). Re-thinking assessment: Multimodality, literacy and computer-mediated learning. <i>Assessment in Education: Principles, Policy & Practice, 10</i>(1), 83–102. https://doi.org/10.1080/09695940301698"
+  },
+  "hung13": {
+    "s": "Hung, Chiu & Yeh (2013), “Multimodal Assessment of and for Learning: A Theory-Driven Design Rubric”",
+    "f": "Hung, H.-T., Chiu, Y.-C. J., & Yeh, H.-C. (2013). Multimodal assessment of and for learning: A theory-driven design rubric. <i>British Journal of Educational Technology, 44</i>(3), 400–409. https://doi.org/10.1111/j.1467-8535.2012.01337.x"
+  },
+  "tan20": {
+    "s": "Tan et al. (2020), “Assessing Multimodal Literacies in Practice: A Critical Review of Its Implementations in Educational Settings”",
+    "f": "Tan, L., Zammit, K., D’warte, J., & Gearside, A. (2020). Assessing multimodal literacies in practice: A critical review of its implementations in educational settings. <i>Language and Education, 34</i>(2), 97–114. https://doi.org/10.1080/09500782.2019.1708926"
+  },
+  "ross20": {
+    "s": "Ross, Curwood & Bell (2020), “A Multimodal Assessment Framework for Higher Education”",
+    "f": "Ross, J., Curwood, J. S., & Bell, A. (2020). A multimodal assessment framework for higher education. <i>E-Learning and Digital Media, 17</i>(4), 290–306. https://doi.org/10.1177/2042753020927201"
+  },
+  "hafnerho20": {
+    "s": "Hafner & Ho (2020), “Assessing Digital Multimodal Composing in Second Language Writing: Towards a Process-Based Model”",
+    "f": "Hafner, C., & Ho, W. Y. J. (2020). Assessing digital multimodal composing in second language writing: Towards a process-based model. <i>Journal of Second Language Writing, 47</i>, 100710. https://doi.org/10.1016/j.jslw.2020.100710"
+  },
+  "jiang22": {
+    "s": "Jiang, Yu & Lee (2022), “Developing a Genre-Based Model for Assessing Digital Multimodal Composing in Second Language Writing”",
+    "f": "Jiang, L., Yu, S., & Lee, I. (2022). Developing a genre-based model for assessing digital multimodal composing in second language writing: Integrating theory with practice. <i>Journal of Second Language Writing</i>. https://doi.org/10.1016/j.jslw.2022.100869"
+  },
+  "cheung23": {
+    "s": "Cheung (2023), “Developing and Evaluating a Set of Process and Product-Oriented Classroom Assessment Rubrics for Assessing Digital Multimodal Collaborative Writing in L2 Classes”",
+    "f": "Cheung, A. (2023). Developing and evaluating a set of process and product-oriented classroom assessment rubrics for assessing digital multimodal collaborative writing in L2 classes. <i>Assessing Writing, 56</i>, 100723. https://doi.org/10.1016/j.asw.2023.100723"
+  },
+  "lim24": {
+    "s": "Lim, Toh & Ong (2024), “Assessing Multiliteracies: A Systematic Review and a Perspective from Singapore”",
+    "f": "Lim, F. V., Toh, W., & Ong, M. (2024). Assessing multiliteracies: A systematic review and a perspective from Singapore. <i>Asia Pacific Journal of Education, 44</i>(3), 597–610. https://doi.org/10.1080/02188791.2024.2390658"
+  },
+  "jianghafner24": {
+    "s": "Jiang & Hafner (2025), “Digital Multimodal Composing in L2 Classrooms: A Research Agenda”",
+    "f": "Jiang, L., & Hafner, C. (2025). Digital multimodal composing in L2 classrooms: A research agenda. <i>Language Teaching, 58</i>(4), 528–546. https://doi.org/10.1017/S0261444824000107"
+  },
+  "liu_lam26": {
+    "s": "Liu & Lam (2026), “Surveying the Assessment Landscape of Digital Multimodal Composing in L2 Contexts: A Scoping Review”",
+    "f": "Liu, Y., & Lam, R. (2026). Surveying the assessment landscape of digital multimodal composing in L2 contexts: A scoping review. <i>System, 140</i>, 104079. https://doi.org/10.1016/j.system.2026.104079"
+  },
+  "brunfaut25": {
+    "s": "Brunfaut & Kormos (2025), “Assessing Multimodal Viewing-to-Write Constructs: Task Design, Performance, Processing, and Rating”",
+    "f": "Brunfaut, T., & Kormos, J. (2025). Assessing multimodal viewing-to-write constructs: Task design, performance, processing, and rating. <i>Language Assessment Quarterly, 22</i>(4–5), 429–459. https://doi.org/10.1080/15434303.2025.2596374"
+  },
+  "chan25": {
+    "s": "Chan (2025), “Assessing Multimodal Compositions in EAP Context: Raters’ Perceptions and Operationalization of Assessment Criteria”",
+    "f": "Chan, S. W. C. (2025). Assessing multimodal compositions in EAP context: Raters’ perceptions and operationalization of assessment criteria. <i>Language Assessment Quarterly, 22</i>(4–5), 555–581. https://doi.org/10.1080/15434303.2025.2605656"
+  },
+  "liu_lam_gradeless26": {
+    "s": "Liu & Lam (2026), “L2 Students’ Gradeless Assessment of Digital Multimodal Composing: Unlocking Multiliteracies Through Rubric-referenced Multisource Feedback”",
+    "f": "Liu, Y., & Lam, R. (2026). L2 students’ gradeless assessment of digital multimodal composing: Unlocking multiliteracies through rubric-referenced multisource feedback. <i>RELC Journal, 57</i>(2), 472–483. https://doi.org/10.1177/00336882241312426"
+  },
+  "ryu22": {
+    "s": "Ryu et al. (2022), “The Assessment of Memes as Digital Multimodal Composition in L2 Classrooms”",
+    "f": "Ryu, J., Kim, Y. A., Eum, S., Park, S., Chun, S., & Yang, S. (2022). The assessment of memes as digital multimodal composition in L2 classrooms. <i>Journal of Second Language Writing, 57</i>, 100914. https://doi.org/10.1016/j.jslw.2022.100914"
+  },
+  "kormos26": {
+    "s": "Kormos, Brunfaut & Bánfalvi (2026), “Examining the Role of Linguistic Characteristics of Task Performance in Integrated Multimodal Viewing-to-Write Tasks”",
+    "f": "Kormos, J., Brunfaut, T., & Bánfalvi, B. (2026). Examining the role of linguistic characteristics of task performance in integrated multimodal viewing-to-write tasks. <i>Studies in Second Language Learning and Teaching, 16</i>(3), 631–656. https://doi.org/10.14746/ssllt.52990"
+  },
+  "liu_lim_review26": {
+    "s": "Liu & Lim (2026), “Challenges and Affordances in the Assessment of Digital Multimodal Composing: A Systematic Review”",
+    "f": "Liu, Y., & Lim, F. V. (2026). Challenges and affordances in the assessment of digital multimodal composing: A systematic review. <i>AILA Review</i>. Online first. https://benjamins.com/catalog/aila.00072.liu"
+  },
+  "black09": {
+    "s": "Black & Wiliam (2009), “Developing the Theory of Formative Assessment”",
+    "f": "Black, P., & Wiliam, D. (2009). Developing the theory of formative assessment. <i>Educational Assessment, Evaluation and Accountability, 21</i>, 5–31. https://doi.org/10.1007/s11092-008-9068-5"
+  }
+};
+
+/* ---------- Content ---------- */
+const COLORS = ["#2563EB","#0E7490","#B45309","#BE185D","#15803D","#B91C1C","#7C3AED","#64748B"];
+
+const DATA = {
+  "l": "Multimodal Assessment in Foreign Language Teaching",
+  "d": "Multimodal assessment in foreign language teaching evaluates how learners understand and communicate meaning through combinations of linguistic, visual, audio, gestural and spatial resources. It can involve interpreting audiovisual input, producing a video or podcast, creating an infographic, delivering a presentation or curating a digital portfolio. Effective assessment aligns the task and criteria with the intended language outcomes, values purposeful integration of modes, and gathers evidence from both the composing process and the final product.",
+  "c": "Example: B1–B2 learners watch a short video explaining a local issue, take notes, compare information in a graphic, and record a two-minute recommendation for an identified audience. The rubric assesses comprehension of the audiovisual input, organization, language accuracy and appropriacy, clarity of spoken delivery, and how effectively the visual support contributes to the message – not the sophistication of the editing software.",
+  "q": "What language and multimodal abilities should learners demonstrate in this task, and what observable evidence will show that they have achieved the intended outcome?",
+  "s": [
+    "newlondon",
+    "hung13",
+    "ross20",
+    "hafnerho20",
+    "brunfaut25",
+    "liu_lam26"
+  ],
+  "k": [
+    {
+      "l": "1. Definition, scope & key distinctions",
+      "d": "Clarify what is meant by multimodal assessment and distinguish it from simply adding digital media to a conventional language task.",
+      "s": [
+        "newlondon",
+        "jewitt03",
+        "tan20"
+      ],
+      "k": [
+        {
+          "l": "Multimodal assessment",
+          "d": "Assessment that elicits, observes and evaluates meaning-making through more than one mode – for example, language, image, sound, gesture, spatial design, movement or interaction. It considers how modes work together to communicate, not simply whether a learner has added pictures or music.",
+          "s": [
+            "newlondon",
+            "jewitt03",
+            "tan20"
+          ]
+        },
+        {
+          "l": "Multimodal text / artefact",
+          "d": "A product in which multiple modes contribute to meaning: video essay, podcast with sound design, infographic, digital story, annotated slide deck, website, poster, interactive presentation or recorded dialogue.",
+          "s": [
+            "newlondon",
+            "ross20"
+          ]
+        },
+        {
+          "l": "Multimodal literacy and multiliteracies",
+          "d": "The ability to interpret, evaluate and create meaning across linguistic, visual, audio, gestural and spatial modes, with awareness of audience, context, purpose and conventions.",
+          "s": [
+            "newlondon",
+            "lim24"
+          ]
+        },
+        {
+          "l": "Digital multimodal composing (DMC)",
+          "d": "Learners design digital texts by orchestrating language, images, layout, audio, video and other resources. In L2 education it can integrate language development with digital and multimodal communication.",
+          "s": [
+            "hafnerho20",
+            "jianghafner24",
+            "liu_lam26"
+          ]
+        },
+        {
+          "l": "Integrated-skills assessment",
+          "d": "Tasks combine receptive and productive activity – for example, learners watch and listen to a video, take notes, interpret visuals and write a summary or comparison. The assessment targets the integrated construct rather than isolated skills only.",
+          "s": [
+            "brunfaut25"
+          ]
+        },
+        {
+          "l": "What multimodal assessment is not",
+          "d": "It is not simply assessing visual attractiveness, software fluency or the number of media types used. Nor does every task need to be digital. Modes matter when they serve the communicative purpose and learning outcomes.",
+          "s": [
+            "tan20",
+            "ross20",
+            "chan25"
+          ]
+        }
+      ]
+    },
+    {
+      "l": "2. Theoretical & pedagogical foundations",
+      "d": "Explain why assessment needs to recognize meaning-making across modes while remaining aligned with language-learning outcomes.",
+      "s": [
+        "newlondon",
+        "hung13",
+        "ross20",
+        "black09"
+      ],
+      "k": [
+        {
+          "l": "Social semiotics and meaning-making",
+          "d": "Different modes offer different meaning potentials. Language can explain and qualify; images can depict and symbolize; sound can establish mood or emphasis; gesture and gaze can position participants; spatial arrangement can create hierarchy and relationships. Assessment asks how these resources work together.",
+          "s": [
+            "newlondon",
+            "jewitt03",
+            "hung13"
+          ]
+        },
+        {
+          "l": "Multiliteracies pedagogy",
+          "d": "The New London Group frames literacy as situated, culturally and socially shaped meaning-making across modes. Assessment should therefore recognize linguistic and non-linguistic resources while maintaining clear educational purposes.",
+          "s": [
+            "newlondon",
+            "lim24"
+          ]
+        },
+        {
+          "l": "Constructive alignment",
+          "d": "The task, learning outcomes, teaching activities and criteria should align. If the outcome is spoken interaction, do not let graphic design dominate the grade; if the outcome is multimodal communication, do not assess only grammar.",
+          "s": [
+            "ross20",
+            "tan20"
+          ]
+        },
+        {
+          "l": "Formative assessment and feedback",
+          "d": "Assessment should guide improvement during composing, not only judge the final artefact. Checkpoints, peer response, drafts, conferences and reflective commentary make feedback actionable.",
+          "s": [
+            "black09",
+            "hafnerho20"
+          ]
+        },
+        {
+          "l": "Assessment literacy",
+          "d": "Learners and teachers need a shared understanding of what quality looks like, why criteria matter and how evidence supports judgments. Co-creating criteria and analysing exemplars can develop this shared metalanguage.",
+          "s": [
+            "ross20",
+            "lim24",
+            "chan25"
+          ]
+        },
+        {
+          "l": "Validity, reliability and fairness",
+          "d": "Validity concerns whether the task measures the intended language/multimodal construct; reliability concerns consistency of judgments; fairness concerns access, bias and whether irrelevant technical or socioeconomic advantages affect scores.",
+          "s": [
+            "tan20",
+            "chan25",
+            "brunfaut25"
+          ]
+        }
+      ]
+    },
+    {
+      "l": "3. What can be assessed? Modes and criteria",
+      "d": "Identify the linguistic, visual, audio, gestural, spatial and integrative dimensions that may contribute to successful communication.",
+      "s": [
+        "hung13",
+        "jiang22",
+        "chan25"
+      ],
+      "k": [
+        {
+          "l": "Linguistic mode",
+          "d": "Assess language appropriate to the task: vocabulary range and precision, grammar, cohesion, register, genre conventions, intelligibility, fluency, pronunciation or interactional strategies. Select only the criteria relevant to the stated outcome.",
+          "s": [
+            "hafnerho20",
+            "chan25",
+            "brunfaut25"
+          ]
+        },
+        {
+          "l": "Visual and spatial modes",
+          "d": "Assess whether images, diagrams, typography, colour, layout, framing and sequencing clarify and organize the message. Judge relevance, readability, hierarchy and coherence – not artistic taste or expensive software.",
+          "s": [
+            "hung13",
+            "ross20",
+            "chan25"
+          ]
+        },
+        {
+          "l": "Audio and aural modes",
+          "d": "Assess spoken delivery, intelligibility, prosody, sound clarity, narration, music and sound effects when they contribute to meaning. Distinguish communicative effectiveness from recording equipment quality.",
+          "s": [
+            "hung13",
+            "chan25"
+          ]
+        },
+        {
+          "l": "Gestural and embodied modes",
+          "d": "Where relevant, consider gesture, facial expression, posture, gaze, movement and interactional coordination. Use observable descriptors and avoid culturally narrow assumptions about a single “correct” gesture style.",
+          "s": [
+            "newlondon",
+            "hung13"
+          ]
+        },
+        {
+          "l": "Multimodal integration and cohesion",
+          "d": "Assess whether modes complement, reinforce or extend one another. A visual should add information or clarify a point; captions should match speech; transitions should support logical progression. More modes do not automatically mean better work.",
+          "s": [
+            "hung13",
+            "jiang22",
+            "chan25"
+          ]
+        },
+        {
+          "l": "Audience, purpose and context",
+          "d": "Evaluate whether mode choices suit the intended audience, communicative purpose, genre and context. A public information video, academic explainer and informal social post require different language and design decisions.",
+          "s": [
+            "ross20",
+            "jiang22",
+            "liu_lam26"
+          ]
+        },
+        {
+          "l": "Criticality, creativity and ethics",
+          "d": "Consider critical selection and representation of information, originality of communication choices, accessibility, copyright, attribution, consent, privacy and responsible use of images, audio and AI-generated material.",
+          "s": [
+            "ross20",
+            "liu_lam26",
+            "chan25"
+          ]
+        }
+      ]
+    },
+    {
+      "l": "4. Multimodal assessment tasks in language teaching",
+      "d": "Explore practical task formats that integrate receptive and productive skills and reflect communication beyond print-only texts.",
+      "s": [
+        "hafnerho20",
+        "jianghafner24",
+        "brunfaut25"
+      ],
+      "k": [
+        {
+          "l": "Video essay / explainer",
+          "d": "Learners explain a topic to a defined audience using spoken or written language, visuals, captions and sequencing. Evidence can include script, storyboard, final video and a short rationale explaining design choices.",
+          "s": [
+            "hafnerho20",
+            "chan25"
+          ]
+        },
+        {
+          "l": "Digital storytelling",
+          "d": "Learners narrate an experience or fictional story through voice, text, images, music and sequence. Assess narrative structure, language, audience engagement and purposeful coordination of modes.",
+          "s": [
+            "hafnerho20",
+            "jianghafner24"
+          ]
+        },
+        {
+          "l": "Infographic and visual explanation",
+          "d": "Learners transform information into a visual text with concise language, labels, data displays and layout. Assess accuracy, synthesis, readability, information hierarchy and language precision.",
+          "s": [
+            "hung13",
+            "ross20"
+          ]
+        },
+        {
+          "l": "Podcast / audio story",
+          "d": "Learners plan, script and record a spoken text, possibly using interviews, sound effects and music. Assess spoken language, organization, audience awareness, sound choices and source attribution; avoid over-weighting microphone quality.",
+          "s": [
+            "tan20",
+            "jianghafner24"
+          ]
+        },
+        {
+          "l": "Multimodal presentation",
+          "d": "Learners combine oral explanation, slides, diagrams, images, demonstrations and interaction. Assess language and delivery alongside the relevance and integration of visual support.",
+          "s": [
+            "hung13",
+            "chan25"
+          ]
+        },
+        {
+          "l": "Viewing-to-write / listening-to-write",
+          "d": "Learners interpret audiovisual input and produce a written description, comparison, summary or argument. It assesses integrated comprehension and writing processes and resembles real-world communication.",
+          "s": [
+            "brunfaut25"
+          ]
+        },
+        {
+          "l": "Digital portfolio and learning journal",
+          "d": "Learners curate artefacts over time, annotate drafts, document feedback and reflect on progress. It provides evidence of process, development and self-regulation, not just one polished product.",
+          "s": [
+            "hafnerho20",
+            "liu_lam26"
+          ]
+        },
+        {
+          "l": "Collaborative multimodal project",
+          "d": "Teams create a shared artefact and document planning, role distribution, negotiation, peer feedback and revision. Assess both the collective product and individual contributions with transparent evidence.",
+          "s": [
+            "cheung23",
+            "jianghafner24"
+          ]
+        }
+      ]
+    },
+    {
+      "l": "5. Designing a multimodal assessment",
+      "d": "Follow a practical sequence from learning outcome and task design to rubric, scaffolding, feedback and moderation.",
+      "s": [
+        "ross20",
+        "cheung23",
+        "liu_lam26"
+      ],
+      "k": [
+        {
+          "l": "1. Start with the construct and outcome",
+          "d": "Specify what learners should demonstrate: e.g., explain a process orally with visual support, synthesize audiovisual sources into a written report, or create a coherent digital story in the target language. Avoid vague goals such as “make a good video.”",
+          "s": [
+            "ross20",
+            "brunfaut25"
+          ]
+        },
+        {
+          "l": "2. Choose an authentic task and audience",
+          "d": "Define the situation, genre, audience, purpose, input and expected output. Provide a realistic communication problem that makes the use of more than one mode purposeful.",
+          "s": [
+            "jiang22",
+            "ross20"
+          ]
+        },
+        {
+          "l": "3. Identify assessable evidence",
+          "d": "Decide which evidence will show learning: final artefact, script, storyboard, planning notes, drafts, peer feedback, oral explanation, revision history or reflection. Do not infer process from the final product alone.",
+          "s": [
+            "hafnerho20",
+            "cheung23"
+          ]
+        },
+        {
+          "l": "4. Build a task-specific analytic rubric",
+          "d": "Choose a small number of criteria aligned with outcomes. Define observable indicators and performance levels. Separate language, content, audience/purpose, mode integration and process where appropriate.",
+          "s": [
+            "hung13",
+            "jiang22",
+            "cheung23"
+          ]
+        },
+        {
+          "l": "5. Share criteria and exemplars",
+          "d": "Discuss criteria before learners begin. Annotate strong and developing examples, invite learners to interpret descriptors and co-create selected criteria. Check that students understand how evidence maps to each criterion.",
+          "s": [
+            "ross20",
+            "lim24",
+            "chan25"
+          ]
+        },
+        {
+          "l": "6. Scaffold the process",
+          "d": "Teach relevant language and genre features; model storyboard or script planning; provide accessible tools and templates; schedule draft reviews and feedback. Do not assume learners already know how to compose or edit media.",
+          "s": [
+            "hafnerho20",
+            "jianghafner24"
+          ]
+        },
+        {
+          "l": "7. Collect formative evidence and feedback",
+          "d": "Use short conferences, peer review, self-assessment, checkpoints and teacher feedback. Comment on one or two high-impact priorities and allow time to revise before summative scoring.",
+          "s": [
+            "black09",
+            "cheung23"
+          ]
+        },
+        {
+          "l": "8. Moderate and review judgments",
+          "d": "Use sample artefacts to discuss rubric interpretation, compare ratings and refine descriptors. Review whether technical polish, accent, disability, device access or group roles are unintentionally affecting scores.",
+          "s": [
+            "chan25",
+            "tan20"
+          ]
+        }
+      ]
+    },
+    {
+      "l": "6. Assessment approaches and tools",
+      "d": "Compare product/process assessment, rubrics, holistic judgment, peer/self-assessment, portfolios and digital evidence.",
+      "s": [
+        "cheung23",
+        "hafnerho20"
+      ],
+      "k": [
+        {
+          "l": "Product-oriented assessment",
+          "d": "Judges the final artefact. It is practical for summative decisions but may conceal planning, collaboration, drafting, language learning and the decisions behind the finished work.",
+          "s": [
+            "hafnerho20"
+          ]
+        },
+        {
+          "l": "Process-oriented assessment",
+          "d": "Assesses stages such as planning, scripting, storyboarding, source selection, drafting, peer response and revision. It can reveal learning and support feedback, but requires manageable evidence collection.",
+          "s": [
+            "hafnerho20",
+            "cheung23",
+            "liu_lam26"
+          ]
+        },
+        {
+          "l": "Analytic rubric",
+          "d": "Separates dimensions such as language, content, organization, audience awareness, multimodal integration and referencing. It makes expectations visible, but too many criteria or vague descriptors can overload raters and learners.",
+          "s": [
+            "hung13",
+            "cheung23",
+            "chan25"
+          ]
+        },
+        {
+          "l": "Holistic judgment",
+          "d": "Evaluates the overall effectiveness of the artefact as communication. It captures interaction among modes but may obscure specific strengths and weaknesses unless accompanied by clear commentary.",
+          "s": [
+            "ross20",
+            "tan20"
+          ]
+        },
+        {
+          "l": "Self- and peer assessment",
+          "d": "Learners use shared criteria to review their own and others’ work, explain decisions and suggest revisions. It develops assessment literacy, but requires modelling, respectful protocols and calibration.",
+          "s": [
+            "ross20",
+            "cheung23",
+            "lim24"
+          ]
+        },
+        {
+          "l": "Portfolio and reflective assessment",
+          "d": "A curated set of work plus learner commentary shows development, revision and strategic choices over time. Reflection should cite concrete examples from drafts and feedback rather than offer only general impressions.",
+          "s": [
+            "hafnerho20",
+            "liu_lam26"
+          ]
+        },
+        {
+          "l": "Digital tools and evidence capture",
+          "d": "LMS portfolios, shared documents, audio/video recording, annotation tools, presentation software and version histories can support collection and feedback. Select tools for pedagogical value, accessibility, privacy and local availability.",
+          "s": [
+            "jianghafner24"
+          ]
+        }
+      ]
+    },
+    {
+      "l": "7. Benefits, challenges & quality assurance",
+      "d": "Consider what multimodal assessment makes visible and the risks related to validity, fairness, workload, access and overemphasis on technical polish.",
+      "s": [
+        "tan20",
+        "ross20",
+        "chan25"
+      ],
+      "k": [
+        {
+          "l": "Scoring language separately from design",
+          "d": "Decide explicitly how much weight language carries relative to multimodal design. If the task is an L2 assessment, assess the target language construct directly; do not allow attractive visuals to compensate for weak language unless the construct explicitly includes that trade-off.",
+          "s": [
+            "chan25",
+            "tan20"
+          ]
+        },
+        {
+          "l": "Do not grade technical polish by default",
+          "d": "Assess technical production only if it is a taught and intended outcome. A clear, low-tech artefact can demonstrate strong language and multimodal communication. Provide equivalent low-bandwidth or non-digital pathways.",
+          "s": [
+            "chan25",
+            "ross20"
+          ]
+        },
+        {
+          "l": "Avoid “more modes = better”",
+          "d": "The quality, relevance and integration of modes matter more than their number. A simple diagram may communicate more effectively than decorative animations, music and multiple images.",
+          "s": [
+            "chan25",
+            "hung13"
+          ]
+        },
+        {
+          "l": "Make criteria observable and task-specific",
+          "d": "Terms such as “creative,” “professional,” “engaging” or “good use of visuals” are too vague without descriptors. Define what the learner does and what evidence counts for each performance level.",
+          "s": [
+            "chan25",
+            "cheung23"
+          ]
+        },
+        {
+          "l": "Manage workload and cognitive load",
+          "d": "Watching and rating a long video while applying many criteria can be demanding. Use manageable artefact lengths, focused rubrics, time for replay and a clear workflow for assessors.",
+          "s": [
+            "chan25"
+          ]
+        },
+        {
+          "l": "Accessibility and equity",
+          "d": "Consider captions, transcripts, screen-reader compatibility, colour contrast, alternative formats, device access, bandwidth and opportunities to demonstrate learning without expensive tools. Assess access needs, not privilege.",
+          "s": [
+            "ross20",
+            "tan20"
+          ]
+        },
+        {
+          "l": "Copyright, consent and privacy",
+          "d": "Teach attribution for images, music and sources; obtain consent for identifiable people and recorded voices; avoid public sharing of learner work without permission; check platform data practices.",
+          "s": [
+            "newlondon",
+            "ross20",
+            "jianghafner24"
+          ]
+        },
+        {
+          "l": "Assessment validity and fairness",
+          "d": "Check whether the task measures the intended L2 ability or inadvertently measures editing skill, prior media experience, group dynamics or familiarity with a platform. Pilot tasks and review scoring patterns.",
+          "s": [
+            "tan20",
+            "chan25",
+            "brunfaut25"
+          ]
+        }
+      ]
+    },
+    {
+      "l": "8. Research evidence & classroom implementation",
+      "d": "This section examines multimodal assessment as it is used in foreign-language education: assessing learners’ understanding of multimodal input, their production of meaning through language plus other modes, and their ability to integrate information across modes. The published L2 evidence is not evenly distributed. A substantial part focuses on digital multimodal composing (DMC), such as videos, slides, memes and collaborative digital texts; another strand examines integrated viewing-to-write language-assessment tasks. These are important examples, but they do not represent every form of multimodal assessment. The evidence below distinguishes task types and shows what each study can – and cannot – tell teachers.",
+      "s": [
+            "brunfaut25",
+            "ryu22",
+            "hung13",
+            "hafnerho20",
+            "jiang22",
+            "cheung23",
+            "chan25",
+            "liu_lam_gradeless26",
+            "lim24",
+            "liu_lam26",
+            "liu_lim_review26",
+            "jianghafner24"
+      ],
+      "k": [
+            {
+                  "l": "A. Assessing comprehension of multimodal input",
+                  "d": "These studies are most directly relevant when learners interpret combinations of spoken language, images, diagrams, video or other visual information and demonstrate comprehension through a language response. They help teachers define the contribution of viewing/listening separately from writing or speaking.",
+                  "k": [
+                        {
+                              "l": "Integrated viewing-to-write assessment with audiovisual input (Brunfaut & Kormos, 2025)",
+                              "kind": "Integrated L2 assessment study",
+                              "d": "Aim: develop and investigate two integrated viewing-to-write task types that combine visual-auditory input with written language production. Participants: 134 EFL learners in six Hungarian upper-secondary schools; proficiency ranged from A2 to C levels, with most learners at B2–C in listening and writing. Tasks: learners watched videos explaining a production process or experts discussing a topic, then wrote a description or compare-and-contrast report. Methods: task piloting, two trained raters, rating-scale development, performance analysis, correlations with Aptis listening and writing scores, and mixed-effects modelling; 20 learners also took part in recall interviews. Findings: learners used information from both auditory and visual channels; scores reflected both viewing-for-writing and writing-related performance. Inter-rater agreement was high for the viewing-to-describe task (rho = .94) and good for viewing-to-compare-and-contrast (rho = .77). Implications: score the ability to select and integrate information from video separately from organisation, language use and mechanics; train raters and pilot tasks. Limitation: the output was written, so the study does not validate video, podcast or oral multimodal production assessment.",
+                              "s": [
+                                    "brunfaut25"
+                              ]
+                        },
+                        {
+                              "l": "What viewing-to-write scores represent: linguistic features and task effects (Kormos, Brunfaut & Bánfalvi, 2026)",
+                              "kind": "Integrated assessment research",
+                              "d": "Aim: examine how linguistic characteristics of L2 writing in multimodal viewing-to-write tasks relate to raters’ evaluations. Participants: 133 intermediate-to-advanced L2 English learners. Tasks: viewing-to-describe and viewing-to-compare-and-contrast, combining auditory, visual and written input. Method: learners completed both task types; performances were rated with a purpose-developed scale and analysed for accuracy, cohesion, lexical diversity and sophistication, and syntactic and lexical complexity. Findings: linguistic indices explained a substantial proportion of score variance, and the contribution of linguistic features differed by task type. Implications: define whether the assessment target is comprehension/integration, written language proficiency, or both; do not assume one composite score represents a single ability. Limitation: findings concern two integrated viewing-to-write formats, not all multimodal assessment modes.",
+                              "s": [
+                                    "kormos26"
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "l": "B. Assessing learner-produced multimodal texts",
+                  "d": "These studies examine what learners create – for example, presentation slides, memes, videos or collaborative digital texts. They are useful when the learning outcome includes communicating in the target language through a purposeful combination of modes. The assessment target is not simply whether a product looks attractive; it is whether language and other modes work together to communicate meaning for an audience and purpose.",
+                  "k": [
+                        {
+                              "l": "Formative rubric for English learners’ multimodal presentation slides (Hung, Chiu & Yeh, 2013)",
+                              "kind": "Classroom-based formative assessment study",
+                              "d": "Aim: investigate whether a theory-driven rubric can support English learners’ multimodal text production. Task: students designed presentation slides; the rubric was based on multiliteracies and made design choices assessable. Method: course design and classroom action research using the rubric formatively. Findings: the rubric helped learners notice and understand the multimodal nature of slides and was associated with improvements in their multimodal text production. Implications: make criteria visible before production; use the rubric for teacher feedback, peer review and self-assessment; teach learners language for explaining how text and visuals work together. Limitation: the study concerns presentation slides in a particular English-learning context; it does not validate a universal rubric for all language skills or genres.",
+                              "s": [
+                                    "hung13"
+                              ]
+                        },
+                        {
+                              "l": "Assessing digital video projects in an English for Science course (Hafner & Ho, 2020)",
+                              "kind": "Qualitative L2 classroom case study",
+                              "d": "Aim: explore how teachers understand and assess students’ digital multimodal composing in an English for Science course. Task/context: students produced a digital video scientific documentary. Method: qualitative case study drawing on teacher interviews about assessment criteria and practical challenges. Criteria discussed included creativity and originality, organisation, language, delivery, modal interaction, variety and genre. Contribution: the authors propose a process-based model linking instruction, design activity and assessment. Classroom use: gather evidence from pre-design plans and notes, design-stage scripts/storyboards/drafts, the shared video, and learner reflection. Implications: assess both the language and the orchestration of modes; do not judge only the final video. Limitation: the model is based on a context-specific qualitative case study and is not a standardised proficiency scale.",
+                              "s": [
+                                    "hafnerho20"
+                              ]
+                        },
+                        {
+                              "l": "Assessing memes in a Korean as a Foreign Language course (Ryu et al., 2022)",
+                              "kind": "L2 classroom artefact analysis and rubric proposal",
+                              "d": "Aim: investigate how internet memes can be incorporated into and assessed in L2 classrooms. Participants/data: 27 student-created memes from a low-intermediate Korean as a Foreign Language course at a university. Task: a one-week final assignment in which learners expressed their understanding of a course topic through a meme. Method: analysis of the student artefacts, focusing on modal interaction, cultural references and language. Findings: most memes used complementary interaction between image and text; learners demonstrated genre-specific language, cultural knowledge and the ability to coordinate visual and linguistic meaning. Proposed assessment dimensions: task/function, multimodal orchestration, cultural understanding and language use/accuracy. Implications: assess whether image and wording jointly communicate the intended message, whether cultural references are appropriate and whether language suits the genre. Limitation: 27 artefacts from one course and one genre; results should not be generalised to all learner levels or multimodal tasks.",
+                              "s": [
+                                    "ryu22"
+                              ]
+                        },
+                        {
+                              "l": "Genre-sensitive assessment of L2 digital multimodal composing (Jiang, Yu & Lee, 2022)",
+                              "kind": "Genre-based assessment model",
+                              "d": "Aim: develop a model that recognises that different digital genres use modes in different ways. Approach: propose a theory-informed framework and refine it against authentic classroom assessment practices and teacher perspectives. The model considers four connected layers: DMC structures, communicative functions, modal features and modal selections. Implications: criteria must match the genre and communicative purpose. A podcast rubric may assess spoken language, voice, sound and sequencing; an infographic rubric may assess concise language, visual hierarchy and the relationship between text and graphics. Limitation: this is a genre-based model for DMC in L2 writing, not a single validated scale for every multimodal task.",
+                              "s": [
+                                    "jiang22"
+                              ]
+                        },
+                        {
+                              "l": "Process- and product-oriented rubrics for collaborative L2 multimodal writing (Cheung, 2023)",
+                              "kind": "Rubric development and classroom evaluation",
+                              "d": "Aim: develop and evaluate rubrics that assess both the process and product of digital multimodal collaborative writing in L2 classes. Context: online EAP. Design: paired process-oriented and product-oriented rubrics were developed for self- and peer-assessment. Findings: product-oriented assessment supported improvement in layout, navigation and rhetorical aspects; process-oriented assessment supported equality and mutuality in collaboration. Implications: assess the final artefact as well as contribution, negotiation and collaboration; use criteria formatively during the task, not only at submission. Limitation: the rubrics were developed for collaborative digital writing in an EAP context and should be adapted before use with other genres or learner groups.",
+                              "s": [
+                                    "cheung23"
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "l": "C. Assessing the process, feedback and quality of judgement",
+                  "d": "These studies focus on how learners and teachers use criteria, feedback and reflection while multimodal work is being created and assessed. They are particularly useful for formative assessment and assessment literacy.",
+                  "k": [
+                        {
+                              "l": "Rater interpretation of criteria for multimodal EAP compositions (Chan, 2025)",
+                              "kind": "Rater cognition study",
+                              "d": "Aim: examine how raters interpret analytic criteria when assessing multimodal compositions and identify difficulties in applying them. Participants: four EAP-experienced teachers, including three experienced raters and one novice, without prior experience rating multimodal compositions. Task: an eight-minute group video from a compulsory university EAP course. Methods: think-aloud rating protocols, orientation sessions and semi-structured interviews. Findings: raters encountered vague or overlapping descriptors and differed in how they interpreted visual and audio quality; they also introduced additional priorities such as language, delivery and task completion. Implications: define criteria in observable terms, distinguish language proficiency from technical production, use sample performances and conduct rater calibration. Limitation: a small number of raters in one institutional context; it identifies judgement issues rather than establishing a universal rubric.",
+                              "s": [
+                                    "chan25"
+                              ]
+                        },
+                        {
+                              "l": "Gradeless, rubric-referenced feedback for L2 digital storytelling (Liu & Lam, 2025/2026)",
+                              "kind": "Learning-oriented classroom assessment study",
+                              "d": "Aim: involve L2 learners more actively in assessing digital multimodal composing, addressing the tendency for assessment to focus mainly on linguistic features while overlooking other semiotic modes. Design: a gradeless assessment strategy for student-created digital storytelling videos, combining a genre-specific feedback sheet, two practical workshops, and self- and peer-feedback. Evidence: group reflective journals, student-authored videos and completed feedback sheets. Findings: multisource rubric-referenced feedback supported complementary perspectives, feedback regulation and revision strategies, and a shared metalanguage for discussing multimodal choices. Implications: teach learners to use criteria, model evidence-based peer comments on language and modes, and ask learners to explain how feedback informed revision. Limitation: findings concern a specific digital-storytelling design; they do not show that grades should be removed from every assessment context.",
+                              "s": [
+                                    "liu_lam_gradeless26"
+                              ]
+                        }
+                  ]
+            },
+            {
+                  "l": "D. Reviews, frameworks and limits of the evidence",
+                  "d": "These sources help place individual classroom tasks in the wider research landscape. They also show an important boundary: evidence on multimodal assessment in language education is growing, but much of it concerns digital multimodal composing rather than the full range of receptive, productive and interactive language assessment.",
+                  "k": [
+                        {
+                              "l": "Critical review of multimodal literacy assessment (Tan et al., 2020)",
+                              "kind": "Critical review",
+                              "d": "Aim: examine how multimodal literacies are assessed in educational settings and identify the gap between multimodal teaching and assessment. Method: critical review of research on assessment practices. Findings: assessment often treats multimedia compositions as extensions of writing; teachers commonly borrow print-based writing criteria; non-linguistic modes may support communication but are often undervalued. Implications: align assessment with multimodal learning outcomes and develop teacher expertise in interpreting meaning across modes. Limitation: the review spans educational settings and is not limited to foreign-language proficiency assessment.",
+                              "s": [
+                                    "tan20"
+                              ]
+                        },
+                        {
+                              "l": "Systematic review of multiliteracies assessment in English language classrooms (Lim, Toh & Ong, 2024)",
+                              "kind": "Systematic review",
+                              "d": "Aim: synthesise research on how multiliteracies are assessed in English language classrooms. Scope/method: systematic review of studies published from 2013 to 2023, complemented by reflection on a Singapore multiliteracies project. Main themes: the importance of a shared metalanguage for discussing multimodal meaning; the usefulness of multimodal analytical frameworks for assessing learner artefacts; and the continuing dominance of language and print-based literacy in assessment. Implications: teach learners how to describe modal choices, make multimodal criteria visible and avoid treating visual, audio or spatial meaning as optional extras when they are part of the learning outcome. Limitation: the review maps assessment of multiliteracies; it does not establish one universal language-assessment scale.",
+                              "s": [
+                                    "lim24"
+                              ]
+                        },
+                        {
+                              "l": "Scoping review of digital multimodal composing assessment in L2 contexts (Liu & Lam, 2026)",
+                              "kind": "Scoping review",
+                              "d": "Aim: map what, when and how digital multimodal composing is assessed in L2 education and examine its reported washback. Method: five-step scoping review and multi-method coding of 38 articles published from 2010 to 2025. Findings: assessment criteria expanded from internal design features, such as multimodal cohesion, to audience, context and ethics; assessment increasingly considers composing processes as well as final products. The review identifies rubric use, formative–summative integration and teacher–student collaboration as recurring approaches. Implications: gather evidence across the composing process and involve learners in criteria and reflection. Limitation: a scoping review maps a developing field; it does not establish that one assessment approach causes improved language proficiency.",
+                              "s": [
+                                    "liu_lam26"
+                              ]
+                        },
+                        {
+                              "l": "Systematic review of challenges and affordances in DMC assessment (Liu & Lim, 2026)",
+                              "kind": "Systematic review",
+                              "d": "Aim: identify which learning outcomes are assessed in digital multimodal composing and what assessment approaches are used. Method: PRISMA-guided review of 17 studies published between 2010 and 2025, covering 20 assessment cases. Findings: assessments commonly target language skills, multimodal competencies and transversal outcomes; self-developed or theory-informed rubrics are common, and more than half of the cases focus on the final product. The review identifies limitations of rigid rubrics and the difficulty of capturing nonlinear composing processes through artefact-only assessment. Implications: combine product evidence with process traces, reflection and feedback; adapt criteria to the task rather than applying a fixed checklist mechanically. Limitation: this review concerns DMC assessment specifically, not all multimodal assessment in foreign-language teaching.",
+                              "s": [
+                                    "liu_lim_review26"
+                              ]
+                        },
+                        {
+                              "l": "Research agenda for digital multimodal composing in L2 classrooms (Jiang & Hafner, 2025)",
+                              "kind": "Research agenda",
+                              "d": "Purpose: identify priorities for research on digital multimodal composing in second-language classrooms. Themes include L2 writing development, task design, teacher education, feedback, assessment, collaborative composing/translanguaging and critical digital literacies. The authors identify assessment as under-researched and note that existing models are often genre-specific. Implications: do not assume a rubric designed for video will transfer unchanged to podcasts, infographics or integrated viewing-to-write tasks; select criteria according to genre and intended language outcomes. Limitation: a research agenda identifies questions and priorities; it is not an intervention study demonstrating learning gains.",
+                              "s": [
+                                    "jianghafner24"
+                              ]
+                        }
+                  ]
+            }
+      ],
+      "c": "Read the evidence in this order: start with Brunfaut and Kormos (2025) for assessing comprehension and integration of audiovisual input; compare Ryu et al. (2022) and Hung et al. (2013) for learner-produced multimodal texts; use Hafner and Ho (2020) and Cheung (2023) to assess the composing process; then consult the reviews to understand the broader evidence base. The key distinction is between assessing language through multimodal input/output and assessing the quality of a multimodal artefact. A task may involve both, but the rubric should make the intended construct explicit."
+}
+  ]
+};
+
+/* ---------- Prepare tree ---------- */
+const all = [], byId = {};
+(function prep(n, parent, depth, bi){
+  n.id = "n" + all.length; n.parent = parent; n.depth = depth; n.k = n.k || [];
+  n.bi = depth === 0 ? -1 : bi; n.side = n.bi < 0 ? 0 : (n.bi < 3 ? 1 : -1);
+  n.expanded = depth === 0;
+  all.push(n); byId[n.id] = n;
+  n.k.forEach((c, i) => prep(c, n, depth + 1, depth === 0 ? i : bi));
+})(DATA, null, 0, -1);
+const ROOT = all[0];
+ROOT.sub = "Concepts · mechanics · language skills · research · classroom design";
+
+const $ = s => document.querySelector(s);
+const app = $("#app"), stage = $("#stage"), world = $("#world"), svg = $("#links"), panel = $("#panel");
+const NS = "http://www.w3.org/2000/svg";
+const colorOf = n => n.depth ? COLORS[n.bi] : "#1D2230";
+
+/* ---------- Progress ---------- */
+let explored = new Set();
+try { const raw = localStorage.getItem("multimodal-assessment-foreign-language-teaching-map-explored"); if (raw) JSON.parse(raw).forEach(id => byId[id] && explored.add(id)); } catch(e){}
+function saveProgress(){ try { localStorage.setItem("multimodal-assessment-foreign-language-teaching-map-explored", JSON.stringify([...explored])); } catch(e){} }
+function updateProgress(){
+  $("#pCount").textContent = explored.size; $("#pTotal").textContent = all.length;
+  $("#pBar").style.width = (explored.size / all.length * 100) + "%";
+  all.forEach(n => { S[n.id].el.classList.toggle("explored", explored.has(n.id)); if (O[n.id]) O[n.id].classList.toggle("explored", explored.has(n.id)); });
+}
+
+/* ---------- Build nodes ---------- */
+const S = {};
+all.forEach(n => {
+  const el = document.createElement("button");
+  el.type = "button"; el.dataset.id = n.id;
+  let cls = "node ";
+  if (n.depth === 0) cls += "node-root";
+  else if (n.depth === 1) cls += "node-branch";
+  else cls += "node-leaf d" + n.depth;
+  if (n.depth) cls += n.side > 0 ? " side-r" : " side-l";
+  if (n.k.length && n.depth) cls += " has-kids";
+  el.className = cls;
+  if (n.depth) el.style.setProperty("--c", colorOf(n));
+  const tog = (n.k.length && n.depth) ? '<span class="tog" aria-hidden="true">+</span>' : "";
+  if (n.depth === 0) el.innerHTML = '<span class="r-title"></span><span class="r-sub"></span>';
+  else if (n.depth === 1) el.innerHTML = '<span class="num">0' + (n.bi + 1) + '</span><span class="lbl"></span><span class="dot"></span>' + tog;
+  else el.innerHTML = '<span class="lbl"></span><span class="dot"></span>' + tog;
+  if (n.depth === 0) { el.querySelector(".r-title").textContent = n.l; el.querySelector(".r-sub").textContent = n.sub; }
+  else el.querySelector(".lbl").textContent = n.l;
+  el.style.display = "none";
+  world.appendChild(el);
+  let path = null;
+  if (n.parent) {
+    path = document.createElementNS(NS, "path");
+    path.setAttribute("stroke", colorOf(n));
+    path.setAttribute("stroke-width", n.depth === 1 ? (n.bi === 7 ? 3.6 : 2.4) : 1.6);
+    if (n.depth === 1 && n.bi === 7) path.setAttribute("data-central-connection", "research-evidence");
+    path.style.display = "none";
+    svg.appendChild(path);
+  }
+  S[n.id] = { el, path, w:0, h:0, x:0, y:0, o:0, fx:0, fy:0, fo:0, tx:0, ty:0, to:0, vis:false, shown:false };
+});
+
+function isVis(n){ let p = n.parent; while (p) { if (!p.expanded) return false; p = p.parent; } return true; }
+function setTogs(){ all.forEach(n => { const t = S[n.id].el.querySelector(".tog"); if (t) t.textContent = n.expanded ? "−" : "+"; S[n.id].el.setAttribute("aria-expanded", n.k.length && n.depth ? String(n.expanded) : ""); if (!(n.k.length && n.depth)) S[n.id].el.removeAttribute("aria-expanded"); }); }
+
+/* ---------- Layout ---------- */
+const GAP = 10, BGAP = 22, COLGAP = 56, ROOTGAP = 72, DUR = 380;
+function measure(){
+  all.forEach(n => { const st = S[n.id]; st.vis = isVis(n); if (st.vis) { if (st.el.style.display === "none") st.el.style.display = ""; st.w = st.el.offsetWidth; st.h = st.el.offsetHeight; } });
+}
+function layout(){
+  const R = S[ROOT.id]; R.tx = 0; R.ty = 0; R.to = 1;
+  const subH = {};
+  const sub = n => { const st = S[n.id]; let h = st.h;
+    if (n.expanded && n.k.length) { const s = n.k.reduce((a, c) => a + sub(c), 0) + GAP * (n.k.length - 1); h = Math.max(h, s); }
+    else n.k.forEach(c => sub(c));
+    subH[n.id] = h; return h; };
+  [1, -1].forEach(side => {
+    const br = ROOT.k.filter(b => b.side === side);
+    const colW = {};
+    all.forEach(n => { if (n.depth > 0 && n.side === side && S[n.id].vis) colW[n.depth] = Math.max(colW[n.depth] || 0, S[n.id].w); });
+    const colX = { 1: R.w / 2 + ROOTGAP };
+    for (let d = 2; d <= 5; d++) colX[d] = colX[d - 1] + (colW[d - 1] || 0) + COLGAP;
+    br.forEach(b => sub(b));
+    const total = br.reduce((a, b) => a + subH[b.id], 0) + BGAP * (br.length - 1);
+    let top = -total / 2;
+    const place = (n, t) => {
+      const st = S[n.id]; const h = subH[n.id];
+      st.ty = t + h / 2; st.tx = side * (colX[n.depth] + st.w / 2); st.to = 1;
+      if (n.expanded && n.k.length) {
+        const kt = n.k.reduce((a, c) => a + subH[c.id], 0) + GAP * (n.k.length - 1);
+        let y = st.ty - kt / 2;
+        n.k.forEach(c => { place(c, y); y += subH[c.id] + GAP; });
+      }
+    };
+    br.forEach(b => { place(b, top); top += subH[b.id] + BGAP; });
+  });
+  all.forEach(n => { const st = S[n.id]; if (!st.vis) { const p = S[n.parent.id]; st.tx = p.tx; st.ty = p.ty; st.to = 0; } });
+}
+
+let raf = 0;
+function relayout(anim = true){
+  measure(); layout(); setTogs();
+  all.forEach(n => {
+    const st = S[n.id];
+    if (st.vis && !st.shown && n.parent) { const p = S[n.parent.id]; st.x = p.x; st.y = p.y; st.o = 0; }
+    if (st.vis) st.shown = true;
+    st.fx = st.x; st.fy = st.y; st.fo = st.o;
+    st.el.style.pointerEvents = st.vis ? "" : "none";
+    st.el.tabIndex = st.vis ? 0 : -1;
+  });
+  cancelAnimationFrame(raf);
+  if (!anim) { all.forEach(n => { const st = S[n.id]; st.x = st.tx; st.y = st.ty; st.o = st.to; }); draw(); finish(); return; }
+  const t0 = performance.now();
+  const step = now => {
+    const k = Math.min(1, (now - t0) / DUR), e = 1 - Math.pow(1 - k, 3);
+    all.forEach(n => { const st = S[n.id]; st.x = st.fx + (st.tx - st.fx) * e; st.y = st.fy + (st.ty - st.fy) * e; st.o = st.fo + (st.to - st.fo) * e; });
+    draw();
+    if (k < 1) raf = requestAnimationFrame(step); else finish();
+  };
+  raf = requestAnimationFrame(step);
+}
+function finish(){
+  all.forEach(n => { const st = S[n.id]; if (!st.vis) { st.shown = false; st.o = 0; st.el.style.display = "none"; if (st.path) st.path.style.display = "none"; } });
+}
+function draw(){
+  all.forEach(n => {
+    const st = S[n.id];
+    if (!st.shown) return;
+    st.el.style.transform = "translate(" + (st.x - st.w / 2) + "px," + (st.y - st.h / 2) + "px)";
+    st.el.style.opacity = st.o;
+    if (st.path) {
+      const p = S[n.parent.id], sd = n.side;
+      const x1 = p.x + sd * p.w / 2, y1 = p.y, x2 = st.x - sd * st.w / 2, y2 = st.y, dx = (x2 - x1) / 2;
+      st.path.setAttribute("d", "M" + x1 + "," + y1 + " C" + (x1 + dx) + "," + y1 + " " + (x2 - dx) + "," + y2 + " " + x2 + "," + y2);
+      st.path.style.display = "";
+      st.path.style.opacity = st.o * (n.depth === 1 ? (n.bi === 7 ? 1 : 0.85) : 0.55);
+    }
+  });
+}
+
+/* ---------- View (pan & zoom) ---------- */
+let view = { s:1, tx:0, ty:0 };
+function applyView(anim){ world.classList.toggle("anim", !!anim); world.style.transform = "translate(" + view.tx + "px," + view.ty + "px) scale(" + view.s + ")"; }
+function wide(){ return app.clientWidth >= 760; }
+function availW(){ const W = stage.clientWidth; return (panelOpen && wide()) ? Math.max(260, W - (panel.offsetWidth + 28)) : W; }
+function fitTo(nodes, maxS = 1.05, minS = 0.3, anim = true){
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  nodes.forEach(n => { const st = S[n.id]; if (!st.vis) return; x0 = Math.min(x0, st.tx - st.w / 2 - 12); x1 = Math.max(x1, st.tx + st.w / 2 + 12); y0 = Math.min(y0, st.ty - st.h / 2); y1 = Math.max(y1, st.ty + st.h / 2); });
+  if (!isFinite(x0)) return;
+  const W = availW(), H = stage.clientHeight, pad = 36;
+  let s = Math.min((W - 2 * pad) / (x1 - x0), (H - 2 * pad - 30) / (y1 - y0), maxS);
+  s = Math.max(s, minS);
+  view = { s, tx: W / 2 - (x0 + x1) / 2 * s, ty: H / 2 + 12 - (y0 + y1) / 2 * s };
+  applyView(anim);
+}
+function fitAll(anim = true){ fitTo(all, 1, 0.22, anim); }
+function visibleSubtree(n){ const out = [n]; const walk = m => m.k.forEach(c => { if (S[c.id].vis) { out.push(c); walk(c); } }); walk(n); return out; }
+function ensureVisible(n){
+  const st = S[n.id], W = availW(), H = stage.clientHeight, m = 30;
+  const left = (st.tx - st.w / 2) * view.s + view.tx, right = (st.tx + st.w / 2) * view.s + view.tx;
+  const top = (st.ty - st.h / 2) * view.s + view.ty, bottom = (st.ty + st.h / 2) * view.s + view.ty;
+  if (left < m || right > W - m || top < m || bottom > H - m) {
+    view.tx = W / 2 - st.tx * view.s; view.ty = H / 2 - st.ty * view.s; applyView(true);
+  }
+}
+function zoomAt(f, cx, cy, anim){
+  const s2 = Math.min(2.2, Math.max(0.22, view.s * f)), k = s2 / view.s;
+  view = { s: s2, tx: cx - (cx - view.tx) * k, ty: cy - (cy - view.ty) * k }; applyView(anim);
+}
+$("#zIn").onclick = () => zoomAt(1.25, availW() / 2, stage.clientHeight / 2, true);
+$("#zOut").onclick = () => zoomAt(0.8, availW() / 2, stage.clientHeight / 2, true);
+$("#zFit").onclick = () => fitAll(true);
+stage.addEventListener("wheel", e => {
+  if (!(e.ctrlKey || e.metaKey)) return;
+  e.preventDefault();
+  const r = stage.getBoundingClientRect();
+  zoomAt(Math.exp(-e.deltaY * 0.0045), e.clientX - r.left, e.clientY - r.top, false);
+}, { passive:false });
+
+let drag = null;
+stage.addEventListener("pointerdown", e => {
+  if (e.target.closest(".node,.zoom,.hint")) return;
+  drag = { x:e.clientX, y:e.clientY, tx:view.tx, ty:view.ty, moved:false };
+  stage.setPointerCapture(e.pointerId); stage.classList.add("dragging");
+});
+stage.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+  view.tx = drag.tx + dx; view.ty = drag.ty + dy; applyView(false);
+});
+const endDrag = () => { if (!drag) return; if (!drag.moved) closePanel(); drag = null; stage.classList.remove("dragging"); };
+stage.addEventListener("pointerup", endDrag);
+stage.addEventListener("pointercancel", () => { drag = null; stage.classList.remove("dragging"); });
+
+/* ---------- Map interaction ---------- */
+world.addEventListener("click", e => {
+  const el = e.target.closest(".node"); if (!el) return;
+  const n = byId[el.dataset.id];
+  if (e.target.closest(".tog")) { toggle(n); return; }
+  if (n.k.length && n.depth) {
+    if (!n.expanded) { n.expanded = true; openPanel(n); relayout(); fitTo(visibleSubtree(n), 1.05, 0.55); return; }
+    if (current === n && panelOpen) { n.expanded = false; relayout(); return; }
+  }
+  openPanel(n); ensureVisible(n);
+});
+function toggle(n){
+  n.expanded = !n.expanded; relayout();
+  if (n.expanded) fitTo(visibleSubtree(n), 1.05, 0.55);
+}
+
+/* ---------- Outline ---------- */
+const O = {}, OD = {};
+function buildOutline(){
+  const wrap = $("#oWrap");
+  const r = document.createElement("button"); r.type = "button"; r.className = "o-root";
+  r.innerHTML = "<b></b><span></span>"; r.querySelector("b").textContent = ROOT.l; r.querySelector("span").textContent = ROOT.sub + " · overview";
+  r.onclick = () => openPanel(ROOT); wrap.appendChild(r);
+  const rowFor = (n) => {
+    const b = document.createElement(n.k.length ? "div" : "button");
+    if (!n.k.length) b.type = "button";
+    b.className = "o-row"; b.style.setProperty("--c", colorOf(n));
+    if (n.depth === 1) { const num = document.createElement("span"); num.className = "num"; num.textContent = "0" + (n.bi + 1); b.appendChild(num); }
+    const t = document.createElement("span"); t.textContent = n.l; b.appendChild(t);
+    const dot = document.createElement("span"); dot.className = "dot"; b.appendChild(dot);
+    if (n.k.length) { const p = document.createElement("span"); p.className = "plus"; b.appendChild(p); }
+    O[n.id] = b; return b;
+  };
+  const build = (n, container) => {
+    if (n.k.length) {
+      const d = document.createElement("details"); d.className = "o-item" + (n.depth === 1 ? " o-branch" : "");
+      d.style.setProperty("--c", colorOf(n));
+      const s = document.createElement("summary"); s.appendChild(rowFor(n)); d.appendChild(s);
+      s.addEventListener("click", () => openPanel(n));
+      const box = document.createElement("div"); box.className = "o-children"; d.appendChild(box);
+      n.k.forEach(c => build(c, box));
+      container.appendChild(d); OD[n.id] = d;
+    } else {
+      const b = rowFor(n); b.onclick = () => openPanel(n); container.appendChild(b);
+    }
+  };
+  ROOT.k.forEach(b => build(b, wrap));
+}
+
+/* ---------- Panel ---------- */
+let current = null, panelOpen = false;
+function crumb(n){ const a = []; let p = n.parent; while (p && p.depth > 0) { a.unshift(p.l); p = p.parent; } return a.join(" / "); }
+function esc(s){ const d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+function evidenceFields(raw){
+  const labels = ['Aim','Purpose','Participants/data','Participants','Task/context','Task','Research questions','Method/context','Context/method','Scope/method','Scope','Method','Methods','Design','Approach','Framework','Criteria identified','Findings','Main themes','Key insight','Contribution','Evidence','Implications','Practical implication','Classroom application','Limitation','Caution','Evidence analysed'];
+  const rx = new RegExp('(?:^|\\s)(' + labels.sort((a,b)=>b.length-a.length).join('|') + '):\\s*','g');
+  const matches = [...raw.matchAll(rx)];
+  if (!matches.length) return '<div class="evidence-field"><p>' + esc(raw) + '</p></div>';
+  let out = '';
+  if (matches[0].index > 0) out += '<div class="evidence-field"><p>' + esc(raw.slice(0,matches[0].index).trim()) + '</p></div>';
+  matches.forEach((m,i)=>{
+    const start = m.index + m[0].length;
+    const end = i+1 < matches.length ? matches[i+1].index : raw.length;
+    const label = m[1];
+    const content = raw.slice(start,end).trim().replace(/[;.]\s*$/,'');
+    out += '<div class="evidence-field"><b>' + esc(label) + '</b><p>' + esc(content) + '</p></div>';
+  });
+  return out;
+}
+function openPanel(n){
+  current = n; panelOpen = true;
+  explored.add(n.id); saveProgress();
+  document.querySelectorAll(".node.selected,.o-row.active").forEach(e => e.classList.remove("selected","active"));
+  S[n.id].el.classList.add("selected"); if (O[n.id]) O[n.id].classList.add("active");
+  panel.style.setProperty("--c", colorOf(n));
+  $("#pChip").textContent = n.depth === 0 ? "Overview" : (n.depth === 1 ? "Section " + (n.bi + 1) : ROOT.k[n.bi].l);
+  $("#pCrumb").textContent = n.depth > 1 ? crumb(n) : "";
+  $("#pCrumb").style.display = n.depth > 1 ? "" : "none";
+  $("#pTitle").textContent = n.l;
+  $("#pSub").textContent = n.sub || ""; $("#pSub").style.display = n.sub ? "" : "none";
+  const isResearchBranch = n.depth === 1 && n.bi === 7;
+  const isResearchGroup = n.depth === 2 && n.bi === 7;
+  const isResearchItem = n.depth === 3 && n.bi === 7 && n.kind;
+  let h = '';
+  if (isResearchItem) {
+    h += '<div class="sec"><h3>Research brief</h3><div class="evidence-card"><div class="evidence-card-head"><span class="evidence-kind">' + esc(n.kind) + '</span><p>Read the findings in relation to the study design and context.</p></div><div class="evidence-fields">' + evidenceFields(n.d) + '</div></div></div>';
+  } else {
+    h += '<div class="sec"><h3>' + (isResearchBranch ? 'Evidence map' : 'What it means') + '</h3><p>' + esc(n.d) + '</p></div>';
+  }
+  if (isResearchBranch) {
+    const counts = n.k.map(g => g.k.length);
+    h += '<div class="sec"><h3>How the evidence is organised</h3><div class="evidence-overview"><div class="evidence-stat"><b>' + counts[0] + '</b><span>Multimodal input comprehension</span></div><div class="evidence-stat"><b>' + counts[1] + '</b><span>Learner-produced multimodal texts</span></div><div class="evidence-stat"><b>' + counts[2] + '</b><span>Process, feedback & judgement</span></div><div class="evidence-stat"><b>' + counts[3] + '</b><span>Reviews, frameworks & evidence limits</span></div></div><div class="evidence-note"><b>How to interpret it:</b> empirical studies show what happened in a particular context; reviews identify patterns across studies; frameworks organise assessment decisions; research agendas identify gaps. These forms of evidence should not be treated as interchangeable.</div></div>';
+  }
+  if (n.c) h += '<div class="sec"><h3>' + (isResearchBranch ? 'Suggested reading path' : 'In the language classroom') + '</h3><div class="box"><p>' + esc(n.c) + '</p></div></div>';
+  if (n.q) h += '<div class="sec"><h3>Reflect</h3><div class="reflect"><p>' + esc(n.q) + '</p></div></div>';
+  if (n.k.length) {
+    if (isResearchBranch) {
+      h += '<div class="sec"><h3>Explore by assessment focus</h3><div class="evidence-group-list">' + n.k.map((c,i) => '<div class="evidence-group-row"><span class="eg-count">' + String(c.k.length).padStart(2,'0') + '</span><div><b><button type="button" data-go="' + c.id + '" style="border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer">' + esc(c.l.replace(/^[A-D]\. /,'')) + '</button></b><small>' + esc(c.d) + '</small></div></div>').join('') + '</div></div>';
+    } else {
+      h += '<div class="sec"><h3>' + (n.depth === 0 ? "Sections" : "Subtopics") + '</h3><div class="chips">' + n.k.map(c => '<button type="button" data-go="' + c.id + '" class="' + (explored.has(c.id) ? "seen" : "") + '">' + esc(c.l) + '</button>').join("") + '</div></div>';
+    }
+  }
+  if (n.s && n.s.length) h += '<div class="sec"><h3>Key sources</h3><ul class="srcs">' + n.s.map(k => '<li>' + REFS[k].s + '</li>').join("") + '</ul></div>';
+  $("#pBody").innerHTML = h;
+  $("#pScroll").scrollTop = 0;
+  const i = all.indexOf(n);
+  $("#pPos").textContent = (i + 1) + " / " + all.length;
+  $("#pPrev").disabled = i === 0; $("#pNext").disabled = i === all.length - 1;
+  panel.classList.add("open"); panel.setAttribute("aria-hidden", "false"); app.classList.add("panel-open");
+  updateProgress();
+}
+function closePanel(){
+  if (!panelOpen) return;
+  panelOpen = false; panel.classList.remove("open"); panel.setAttribute("aria-hidden", "true"); app.classList.remove("panel-open");
+  document.querySelectorAll(".node.selected,.o-row.active").forEach(e => e.classList.remove("selected","active"));
+}
+function go(n){
+  if (app.classList.contains("v-outline")) {
+    let p = n.parent; while (p && p.depth > 0) { if (OD[p.id]) OD[p.id].open = true; p = p.parent; }
+    openPanel(n);
+    if (O[n.id]) O[n.id].scrollIntoView({ block:"nearest", behavior:"smooth" });
+  } else {
+    let changed = false, p = n.parent;
+    while (p) { if (!p.expanded) { p.expanded = true; changed = true; } p = p.parent; }
+    openPanel(n);
+    if (changed) relayout();
+    ensureVisible(n);
+  }
+}
+$("#pBody").addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(byId[b.dataset.go]); });
+$("#pPrev").onclick = () => { const i = all.indexOf(current); if (i > 0) go(all[i - 1]); };
+$("#pNext").onclick = () => { const i = all.indexOf(current); if (i < all.length - 1) go(all[i + 1]); };
+$("#pClose").onclick = closePanel;
+
+/* ---------- Toolbar ---------- */
+function setView(v){
+  const outline = v === "outline";
+  app.classList.toggle("v-outline", outline);
+  $("#vMap").setAttribute("aria-pressed", String(!outline));
+  $("#vOutline").setAttribute("aria-pressed", String(outline));
+  if (!outline) requestAnimationFrame(() => { relayout(false); fitAll(false); if (current && panelOpen) ensureVisible(current); });
+}
+$("#vMap").onclick = () => setView("map");
+$("#vOutline").onclick = () => setView("outline");
+$("#expandAll").onclick = () => {
+  all.forEach(n => { if (n.k.length) n.expanded = true; });
+  Object.values(OD).forEach(d => d.open = true);
+  if (!app.classList.contains("v-outline")) { relayout(); fitAll(); }
+};
+$("#collapseAll").onclick = () => {
+  all.forEach(n => { if (n.depth) n.expanded = false; });
+  Object.values(OD).forEach(d => d.open = false);
+  if (!app.classList.contains("v-outline")) { relayout(); fitAll(); }
+};
+$("#resetBtn").onclick = () => { explored = new Set(); saveProgress(); updateProgress(); if (current && panelOpen) openPanel(current); };
+$("#hintX").onclick = () => { $("#hint").style.display = "none"; };
+
+const refsModal = $("#refsModal");
+$("#refsList").innerHTML = Object.values(REFS).map(r => "<li>" + r.f + "</li>").join("");
+$("#refsBtn").onclick = () => { refsModal.classList.add("open"); $("#refsClose").focus(); };
+$("#refsClose").onclick = () => refsModal.classList.remove("open");
+refsModal.addEventListener("click", e => { if (e.target === refsModal) refsModal.classList.remove("open"); });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { if (refsModal.classList.contains("open")) refsModal.classList.remove("open"); else closePanel(); }
+});
+
+let rT = 0;
+window.addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(() => { if (!app.classList.contains("v-outline")) fitAll(false); }, 150); });
+
+/* ---------- Init ---------- */
+buildOutline();
+updateProgress();
+relayout(false);
+fitAll(false);
+if (window.innerWidth < 640) setView("outline");
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { relayout(false); fitAll(false); });
+})();
+</script>
+</body>
+</html>
